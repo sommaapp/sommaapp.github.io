@@ -10,8 +10,8 @@
   const VIEWS = new Set(['home', 'help', 'request', 'history', 'profile', 'detail', 'notifications']);
   const INTENT_KEY = 'somma_backend_v1_pending_contribution';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const initialHash = location.hash;
-  const initialSearch = location.search;
+  const initialHash = window.SOMMA_AUTH_CALLBACK?.hash || location.hash;
+  const initialSearch = window.SOMMA_AUTH_CALLBACK?.search || location.search;
   let legacyCredentialsCleaned = false;
   const state = {
     session: null, data: null, publicProfiles: new Map(), view: 'home', detailId: null,
