@@ -3,6 +3,8 @@
 // All reads and writes use the signed-in user's JWT. No administrative key.
 (function () {
   const config = window.SOMMA_CONFIG;
+  // Preserve callback parameters before Supabase Auth can consume or clean the URL.
+  window.SOMMA_AUTH_CALLBACK = { search: window.location.search, hash: window.location.hash };
   if (!config || !window.supabase?.createClient) {
     window.SommaBackend = { initializationError: 'Não foi possível carregar o acesso à Somma. Atualize a página.' };
     return;
