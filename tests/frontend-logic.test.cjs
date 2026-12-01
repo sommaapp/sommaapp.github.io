@@ -17,7 +17,7 @@ const mockBackend={
  getRequest:()=>new Promise(resolve=>{detailRequestResolver=resolve}),
   publicProfiles:async ids=>{profileCalls++;if(holdHistoryProfiles)return new Promise(resolve=>{historyProfilesResolver=resolve});if(holdDetailProfiles)return new Promise(resolve=>{detailProfilesResolver=resolve});return ids.map(id=>({id,public_name:'Old account'}))}
 };
-ctx.window={SOMMA_CONFIG:{},SommaBackend:mockBackend,scrollTo(){},addEventListener:(n,fn)=>listeners[n]=fn};
+ctx.window={location,SOMMA_CONFIG:{},SommaBackend:mockBackend,scrollTo(){},addEventListener:(n,fn)=>listeners[n]=fn};
 let src=fs.readFileSync(root+'/app.js','utf8');src=src.replace('  bootstrap();','  window.__test={state,parseCents,feeFor,summary,render,navigate,back,openContribution,clearAccount,saveIntent,effectiveStatus,errorMessage,readRoute,loadMoreFeed,loadMoreNotifications,loadHistory,ensureRequest};');
 vm.runInNewContext(src,ctx);const t=ctx.window.__test;
 const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
