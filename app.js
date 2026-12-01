@@ -444,13 +444,18 @@
       showBoot(backend?.initializationError || 'Não foi possível iniciar a Somma. Atualize a página.', true);
       return;
     }
+    const authError = new URLSearchParams(initialSearch.slice(1)).get('error_code') || new URLSearchParams(initialHash.slice(1)).get('error_code');
     try {
       const { data, error } = await backend.client.auth.getSession();
       if (error) throw error;
       await receiveSession(data.session);
-      const authError = new URLSearchParams(initialSearch.slice(1)).get('error_code') || new URLSearchParams(initialHash.slice(1)).get('error_code');
       if (authError && !data.session) feedback('#auth-feedback', errorMessage({ code: authError }));
-    } catch (error) { showBoot(errorMessage(error), true); }
+    } catch (error) {
+      // Auth callback errors belong on the login screen even when the SDK
+      // rejects getSession while processing the callback URL.
+      if (authError) feedback('#auth-feedback', errorMessage({ code: authError }));
+      else showBoot(errorMessage(error), true);
+    }
   }
 
   function readRoute() {
