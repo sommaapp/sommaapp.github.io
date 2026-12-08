@@ -113,6 +113,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <noscript><p class="notice">Ative o JavaScript para usar a Somma.</p></noscript>
+  <script>window.SOMMA_AUTH_CALLBACK = { search: window.location.search, hash: window.location.hash };</script>
   <script src="./config.js?v=backend1" defer></script>
   <script src="./vendor/supabase-2.118.0.min.js" defer></script>
   <script src="./backend.js?v=backend1" defer></script>
