@@ -446,6 +446,8 @@
       return;
     }
     const authError = initialAuthError;
+    // Render callback feedback immediately; getSession may wait on SDK URL handling.
+    if (authError) feedback('#auth-feedback', errorMessage({ code: authError }));
     try {
       const { data, error } = await backend.client.auth.getSession();
       if (error) throw error;
