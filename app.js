@@ -450,7 +450,7 @@
     if (authError) {
       const message = errorMessage({ code: authError });
       feedback('#auth-feedback', message);
-      console.info('AUTH_CALLBACK_FEEDBACK_DIAGNOSTIC', JSON.stringify({ code: authError, online: navigator.onLine, messageVisible: Boolean($('#auth-feedback')?.textContent), messageLength: message.length }));
+      console.log('AUTH_CALLBACK_FEEDBACK_DIAGNOSTIC', JSON.stringify({ code: authError, online: navigator.onLine, messageVisible: Boolean($('#auth-feedback')?.textContent), messageLength: message.length }));
     }
     try {
       const { data, error } = await backend.client.auth.getSession();
