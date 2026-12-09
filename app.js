@@ -12,6 +12,7 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const initialHash = window.SOMMA_AUTH_CALLBACK?.hash || location.hash;
   const initialSearch = window.SOMMA_AUTH_CALLBACK?.search || location.search;
+  const initialAuthError = new URLSearchParams(initialSearch.slice(1)).get('error_code') || new URLSearchParams(initialHash.slice(1)).get('error_code');
   let legacyCredentialsCleaned = false;
   const state = {
     session: null, data: null, publicProfiles: new Map(), view: 'home', detailId: null,
@@ -444,7 +445,7 @@
       showBoot(backend?.initializationError || 'Não foi possível iniciar a Somma. Atualize a página.', true);
       return;
     }
-    const authError = new URLSearchParams(initialSearch.slice(1)).get('error_code') || new URLSearchParams(initialHash.slice(1)).get('error_code');
+    const authError = initialAuthError;
     try {
       const { data, error } = await backend.client.auth.getSession();
       if (error) throw error;
@@ -970,7 +971,13 @@
   // outside the Auth lock held while onAuthStateChange notifies listeners.
   if (backend?.client) backend.client.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') state.recovery = true;
-    if (event === 'SIGNED_OUT') { clearAccount(); return; }
+    if (event === 'SIGNED_OUT') {
+      clearAccount();
+      // An expired/reused auth callback can emit SIGNED_OUT after bootstrap.
+      // Reapply its safe, code-only message after clearAccount resets the form.
+      if (initialAuthError) feedback('#auth-feedback', errorMessage({ code: initialAuthError }));
+      return;
+    }
     setTimeout(() => receiveSession(session, event).catch(() => {}), 0);
   });
 
