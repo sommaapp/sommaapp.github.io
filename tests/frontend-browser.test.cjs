@@ -22,7 +22,7 @@ async function main(){
  const browser=await chromium.launch({...(process.env.SOMMA_CHROMIUM_EXECUTABLE?{executablePath:process.env.SOMMA_CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
  await context.addInitScript(() => { if (location.origin !== 'https://somma.test') return; if (!localStorage.getItem('qa-seeded')) { localStorage.setItem('somma_mvp_v37_state', JSON.stringify({user:{id:'legacy',name:'Legacy Name',password:'legacy-test-only'},users:[{id:'legacy',password:'legacy-test-only'}],requests:[{id:1,goal:50}],history:[]})); localStorage.setItem('qa-other-data','keep-me'); localStorage.setItem('qa-seeded','yes'); } });
- const page=debugPage=await context.newPage();page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(String(e)));
+ const page=debugPage=await context.newPage();page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(String(e)));page.on('console',msg=>{if(msg.text().includes('AUTH_CALLBACK_FEEDBACK_DIAGNOSTIC'))console.log('BROWSER_'+msg.text())});
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url()),method=req.method();
   const headers={'content-type':'application/json','access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS','access-control-expose-headers':'content-range, content-location, preference-applied'};
