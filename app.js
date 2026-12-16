@@ -195,7 +195,11 @@
     document.querySelectorAll('input[type="password"]').forEach(input => { input.value = ''; });
     history.replaceState({ somma: true, view: 'home', depth: 0 }, '', location.pathname + location.search + '#home');
     state.routeDepth = 0;
-    authMode('login');
+    // Preserve only the exact callback error currently displayed. Auth bootstrap
+    // may clear the account more than once while resolving an expired OTP.
+    const callbackMessage = initialAuthError ? errorMessage({ code: initialAuthError }) : '';
+    const preserveCallbackFeedback = Boolean(callbackMessage && $('#auth-feedback')?.textContent === callbackMessage);
+    authMode('login', !preserveCallbackFeedback);
   }
 
   function restoreIntent() {
