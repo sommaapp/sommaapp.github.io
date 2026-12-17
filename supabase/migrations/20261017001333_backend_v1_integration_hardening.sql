@@ -360,8 +360,7 @@ begin
   insert into public.audit_log(actor_user_id, event_type, entity_type, entity_id, metadata)
   values (new.contributor_user_id, 'contribution.created', 'contribution', new.id,
     jsonb_build_object('request_id', new.request_id, 'amount_cents', new.amount_cents,
-      'platform_fee_cents', new.platform_fee_cents, 'idempotency_key', new.idempotency_key,
-      'simulated', true));
+      'platform_fee_cents', new.platform_fee_cents, 'simulated', true));
 
   if v_status = 'completed' then
     insert into public.notifications(user_id, type, title, body)
