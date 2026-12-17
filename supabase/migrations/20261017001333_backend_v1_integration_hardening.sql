@@ -269,8 +269,9 @@ begin
   end if;
 
   -- Shared profile locks protect account status and the beneficiary's limit.
-  -- All paths acquire profile locks before the request lock; UUID ordering
-  -- also makes the two-profile acquisition deterministic.
+  -- A user can have only one active request (partial unique index), and the
+  -- request row is locked before the monthly SUM, serializing contributions
+  -- to that beneficiary's active request. UUID ordering stabilizes profile locks.
   perform p.id from public.profiles p
   where p.id in (new.contributor_user_id, v_owner)
   order by p.id for share;
@@ -359,8 +360,7 @@ begin
   insert into public.audit_log(actor_user_id, event_type, entity_type, entity_id, metadata)
   values (new.contributor_user_id, 'contribution.created', 'contribution', new.id,
     jsonb_build_object('request_id', new.request_id, 'amount_cents', new.amount_cents,
-      'platform_fee_cents', new.platform_fee_cents, 'idempotency_key', new.idempotency_key,
-      'simulated', true));
+      'platform_fee_cents', new.platform_fee_cents, 'simulated', true));
 
   if v_status = 'completed' then
     insert into public.notifications(user_id, type, title, body)
