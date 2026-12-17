@@ -593,6 +593,18 @@ FROM public.requests
 WHERE user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     AND description = 'Synthetic request Bravo';
 
+DO $audit_minimization$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.audit_log
+    WHERE event_type = 'contribution.created'
+      AND metadata ? 'idempotency_key'
+      AND metadata->>'idempotency_key' = '11111111-1111-4111-8111-111111111111'
+  ) THEN
+    RAISE EXCEPTION 'audit log must not retain the contribution idempotency key';
+  END IF;
+END $audit_minimization$;
+
 DO $test$
 DECLARE
   v_request uuid;
