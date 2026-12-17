@@ -277,13 +277,19 @@ BEGIN
     RAISE EXCEPTION 'idempotency lookup RPC has incorrect execute grants';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
+    SELECT 1
+    FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
+    JOIN pg_roles owner_role ON owner_role.oid = p.proowner
     WHERE n.nspname = 'public' AND p.proname = 'somma_find_own_contribution'
       AND p.prosecdef
       AND coalesce(p.proconfig @> ARRAY['search_path=""']::text[], false)
+      -- The definer must be the trusted migration owner, not an API role.
+      -- It needs BYPASSRLS because authenticated has no SELECT on the key.
+      AND owner_role.rolname = 'postgres'
+      AND owner_role.rolbypassrls
   ) THEN
-    RAISE EXCEPTION 'idempotency lookup RPC is not SECURITY DEFINER with an empty search_path';
+    RAISE EXCEPTION 'idempotency lookup RPC has an unexpected owner, lacks BYPASSRLS, or has a non-empty search_path';
   END IF;
 
   IF EXISTS (
