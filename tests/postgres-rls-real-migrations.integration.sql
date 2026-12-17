@@ -593,6 +593,9 @@ FROM public.requests
 WHERE user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     AND description = 'Synthetic request Bravo';
 
+-- audit_log is intentionally inaccessible to authenticated; inspect it as
+-- the disposable database owner, then restore the application role.
+RESET ROLE;
 DO $audit_minimization$
 BEGIN
   IF EXISTS (
@@ -604,6 +607,7 @@ BEGIN
     RAISE EXCEPTION 'audit log must not retain the contribution idempotency key';
   END IF;
 END $audit_minimization$;
+SET ROLE authenticated;
 
 DO $test$
 DECLARE
