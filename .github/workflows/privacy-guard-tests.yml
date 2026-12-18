@@ -2,7 +2,6 @@ name: Sensitive text privacy guard
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - 'supabase/migrations/20261020120000_reject_sensitive_text.sql'
       - 'tests/sensitive-text-patterns.test.cjs'
@@ -50,6 +49,6 @@ jobs:
         env:
           PGPASSWORD: somma_test_only
         run: |
-          psql "host=localhost port=5432 dbname=somma_privacy_test user=somma_test" \
-            -v ON_ERROR_STOP=1 \
+          psql "host=localhost port=5432 dbname=somma_privacy_test user=somma_test" \\
+            -v ON_ERROR_STOP=1 \\
             -f tests/postgres-sensitive-text.integration.sql
