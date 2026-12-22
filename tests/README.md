@@ -13,7 +13,12 @@ npm --prefix tooling run test:browser
 
 Para um Chromium já instalado, informe `SOMMA_CHROMIUM_EXECUTABLE`. O runner aceita `SOMMA_TEST_OUTPUT_DIR` e, por padrão, salva JSON de resultados e capturas em `test-results/` na raiz do projeto. Esses resultados não pertencem à raiz pública do site.
 
-## Resultado observado em 17/10/2026
+## Resultado observado em 22/12/2026 (revisão de lançamento)
+
+- **20/20 verificações de lógica/API** e **20/20 verificações de interface** em Chromium, incluindo o novo fluxo de denúncia de pedido (registro único e bloqueio de duplicada em aberto). Zero exceções JavaScript.
+- A CSP adicionada ao `index.html` foi exercitada pelo harness sem bloquear o SDK nem as chamadas interceptadas.
+
+## Resultado anterior, em 17/10/2026
 
 - **18/18 verificações de lógica/API**: moeda em centavos, taxa, estado vazio, métricas, nomes públicos, limites, navegação e UUIDs, saída, campos permitidos e recuperação idempotente de resposta perdida.
 - **19/19 verificações de interface**, com Playwright 1.62.1, Chromium 155.0.8059.84 e SDK Supabase 2.118.0 real: cadastro aguardando confirmação, erros e sucesso de login, back, modal/taxa, resposta perdida, clique repetido, pedido de 24h, segundo pedido bloqueado, histórico, edição de nome, notificações, offline, layout, logout com recarga, callback de recuperação e ausência de exceções JavaScript.
