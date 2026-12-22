@@ -1,5 +1,7 @@
 # Somma — frontend integrado ao Backend v1
 
+> **Nota de revisão (22/12/2026):** este documento preserva o estado da integração em outubro de 2026. Validações posteriores (Auth real, SMTP do piloto, sessões simultâneas e PWA em PC/iPhone) e as pendências atuais estão reconciliadas em [SETUP_BACKEND_V1.md](SETUP_BACKEND_V1.md) e [LANCAMENTO.md](LANCAMENTO.md). Em caso de divergência sobre estado atual, prevalecem esses dois documentos.
+
 Esta pasta contém a integração da interface v3.7 da Somma ao projeto Supabase existente. Mantém a identidade visual, as cinco abas, o pedido em três etapas e as telas de detalhes e notificações. A autenticação, os perfis, os pedidos, as contribuições simuladas e os avisos passam a usar registros do servidor.
 
 **Esta versão continua na fase de testes. Não processa Pix, cobrança, transferência, saldo sacável ou qualquer pagamento real.** Os textos da interface e das confirmações deixam a simulação explícita.

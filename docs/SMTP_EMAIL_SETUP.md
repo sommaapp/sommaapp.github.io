@@ -1,5 +1,7 @@
 # Somma — envio de e-mails de autenticação
 
+> **Nota de revisão (22/12/2026):** este documento preserva o estado da integração em outubro de 2026. Validações posteriores (Auth real, SMTP do piloto, sessões simultâneas e PWA em PC/iPhone) e as pendências atuais estão reconciliadas em [SETUP_BACKEND_V1.md](SETUP_BACKEND_V1.md) e [LANCAMENTO.md](LANCAMENTO.md). Em caso de divergência sobre estado atual, prevalecem esses dois documentos.
+
 Atualização em 17/10/2026 UTC. Revisão: [PR nº 1](https://github.com/sommaapp/sommaapp.github.io/pull/1), **draft, sem merge**. **Custom SMTP da Brevo salvo no Supabase; liberação transacional, entregabilidade e Auth de ponta a ponta ainda pendentes.**
 
 ## Ponto de retomada
