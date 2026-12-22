@@ -39,6 +39,7 @@
     requests: 'id,user_id,category,description,goal_cents,raised_cents,status,starts_at,expires_at,created_at,helper_count,duration_hours',
     contributions: 'id,request_id,contributor_user_id,amount_cents,platform_fee_cents,status,created_at,idempotency_key',
     notifications: 'id,user_id,type,title,body,read_at,created_at',
+    reports: 'id,reporter_user_id,target_type,target_id,reason,status,created_at',
     user_levels: 'code,display_name,request_limit_cents,period_limit_cents,sort_order,rules'
   });
 
@@ -134,6 +135,24 @@
     saveName: (userId, name) => unwrap(client.from('profiles').update({ full_name: name })
       .eq('id', userId).select(COLUMNS.profiles).single()),
     markNotificationsRead: userId => unwrap(client.from('notifications').update({ read_at: new Date().toISOString() })
-      .eq('user_id', userId).is('read_at', null).select('id,read_at'))
+      .eq('user_id', userId).is('read_at', null).select('id,read_at')),
+    reportRequest: async values => {
+      // Avoid duplicate open reports from the same account for the same
+      // request. RLS restricts this lookup to the reporter's own rows; the
+      // server still validates the reporter, target and account status.
+      const existing = await unwrap(client.from('reports').select(COLUMNS.reports)
+        .eq('reporter_user_id', values.userId)
+        .eq('target_type', 'request')
+        .eq('target_id', values.requestId)
+        .in('status', ['open', 'reviewing'])
+        .limit(1));
+      if (existing.length) throw { code: 'report_already_open', message: 'report_already_open' };
+      return unwrap(client.from('reports').insert({
+        reporter_user_id: values.userId,
+        target_type: 'request',
+        target_id: values.requestId,
+        reason: values.reason
+      }).select(COLUMNS.reports).single());
+    }
   });
 })();

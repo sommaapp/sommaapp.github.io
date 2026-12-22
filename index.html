@@ -8,10 +8,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Somma">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Somma é uma comunidade colaborativa para pedidos pontuais de apoio e contribuições voluntárias.">
+  <!-- GitHub Pages não permite cabeçalhos personalizados; esta CSP limita scripts e conexões ao próprio site e ao Supabase configurado. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://sxwsfgotsztetnawofyx.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Somma — Comunidade colaborativa">
+  <meta property="og:description" content="Pequenas ajudas. Grandes diferenças.">
+  <meta property="og:url" content="https://sommaapp.github.io/">
+  <meta property="og:image" content="https://sommaapp.github.io/icons/icon-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Somma — Comunidade colaborativa</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=backend1">
+  <link rel="stylesheet" href="./styles.css?v=release1">
 </head>
 <body>
   <section id="boot-screen" class="auth-screen" aria-label="Carregando Somma">
@@ -110,11 +120,31 @@
     </form>
   </dialog>
 
+  <dialog id="report-dialog" class="dialog" aria-labelledby="report-title">
+    <form id="report-form">
+      <div class="dialog-head"><div><p class="eyebrow">Segurança da comunidade</p><h2 id="report-title">Denunciar pedido</h2></div><button type="button" id="close-report" class="icon-btn" aria-label="Fechar">✕</button></div>
+      <p class="muted">A denúncia é registrada para análise da Somma. A pessoa denunciada não recebe o seu nome por este formulário.</p>
+      <div id="report-feedback" class="notice hidden" role="status"></div>
+      <label class="field">Motivo
+        <select id="report-reason" required>
+          <option value="">Selecione</option>
+          <option>Suspeita de fraude</option>
+          <option>Dados pessoais expostos</option>
+          <option>Conteúdo ofensivo ou inadequado</option>
+          <option>Pedido duplicado</option>
+          <option>Outro motivo</option>
+        </select>
+      </label>
+      <label class="field">Detalhes (opcional)<textarea id="report-details" maxlength="500" placeholder="Descreva apenas o necessário para a análise. Evite repetir dados pessoais."></textarea></label>
+      <button id="confirm-report" class="btn btn-primary full" type="submit">Enviar denúncia</button>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <noscript><p class="notice">Ative o JavaScript para usar a Somma.</p></noscript>
-  <script src="./config.js?v=backend1" defer></script>
+  <script src="./config.js?v=release1" defer></script>
   <script src="./vendor/supabase-2.118.0.min.js" defer></script>
-  <script src="./backend.js?v=backend1" defer></script>
-  <script src="./app.js?v=backend1" defer></script>
+  <script src="./backend.js?v=release1" defer></script>
+  <script src="./app.js?v=release1" defer></script>
 </body>
 </html>

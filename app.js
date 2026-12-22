@@ -6,6 +6,7 @@
   const $ = selector => document.querySelector(selector);
   const app = $('#app');
   const dialog = $('#contribute-dialog');
+  const reportDialog = $('#report-dialog');
   const CATEGORIES = ['Combustível', 'Alimentação', 'Transporte', 'Medicamentos', 'Conta essencial', 'Trabalho', 'Emergência', 'Outro'];
   const VIEWS = new Set(['home', 'help', 'request', 'history', 'profile', 'detail', 'notifications']);
   const INTENT_KEY = 'somma_backend_v1_pending_contribution';
@@ -19,6 +20,7 @@
     loading: false, loadedAt: 0, stale: false, generation: 0, loadPromise: null,
     recovery: false, confirmEmail: '', authMode: 'login',
     modalRequestId: null, selectedCents: 0, contributionIntent: null,
+    reportRequestId: null, reporting: false,
     contributing: false, publishing: false, routeDepth: 0
   };
 
@@ -35,6 +37,12 @@
   const hasSession = () => Boolean(state.session?.user?.id);
   const effectiveStatus = request => request.status === 'active' && request.expires_at && Date.parse(request.expires_at) <= Date.now() ? 'expired' : request.status;
   const remainingFor = request => Math.max(0, request.goal_cents - request.raised_cents);
+  // Return auth e-mails to the deployment the person is actually using
+  // (production or an allowlisted preview). Supabase still rejects any
+  // redirect that is not in its allowlist and falls back to the Site URL.
+  const authRedirectUrl = () => /^https?:$/.test(location.protocol)
+    ? `${location.origin}${location.pathname}`
+    : config.siteUrl;
 
   function parseCents(value) {
     const text = String(value || '').trim().replace(',', '.');
@@ -142,6 +150,9 @@
       invalid_duration: 'Escolha um prazo de 24 ou 48 horas.',
       invalid_duration_hours: 'Escolha um prazo de 24 ou 48 horas.',
       invalid_full_name: 'Informe um nome entre 2 e 120 caracteres.',
+      report_already_open: 'Você já denunciou este pedido. A denúncia anterior continua registrada para análise.',
+      report_target_not_found: 'Este pedido não está mais disponível para denúncia.',
+      reporter_mismatch: 'Não foi possível registrar a denúncia com esta conta. Entre novamente e tente outra vez.',
       intent_conflict: 'Não foi possível conferir esta contribuição. Atualize a página antes de continuar.'
     };
     const codes = new Set(key.split(/[^a-z0-9_]+/i));
@@ -187,11 +198,13 @@
     state.recovery = false;
     state.contributionIntent = null;
     state.modalRequestId = null;
+    state.reportRequestId = null;
     state.selectedCents = 0;
     state.view = 'home';
     state.detailId = null;
     resetDraft();
     closeDialogOnly();
+    closeReportDialogOnly();
     app.innerHTML = '';
     $('#notify-badge').classList.add('hidden');
     $('#pending-banner').classList.add('hidden');
@@ -391,7 +404,7 @@
     return `<article class="card">
       <div class="row between card-heading"><div class="row"><div class="avatar">${escapeHtml(name[0] || 'S')}</div><div><strong>${escapeHtml(name)}</strong><div class="tiny muted">${escapeHtml(remainingTime(request))}</div></div></div><div class="row mini-gap">${own ? '<span class="pill own-pill">Seu pedido</span>' : ''}<span class="pill">${escapeHtml(request.category)}</span></div></div>
       <p>${escapeHtml(request.description)}</p>
-      <div class="progress" aria-label="${Math.round(pct)}% da meta simulada"><div style="width:${pct}%"></div></div>
+      <div class="progress" role="progressbar" aria-label="Progresso da meta simulada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div style="width:${pct}%"></div></div>
       <div class="money-row"><strong>${brl(request.raised_cents)} simulados</strong><span class="muted">Meta ${brl(request.goal_cents)}</span></div>
       <div class="tiny muted top-mini">${request.helper_count} ${request.helper_count === 1 ? 'pessoa ajudou' : 'pessoas ajudaram'} · faltam ${brl(remaining)}</div>
       <div class="actions"><button type="button" class="btn btn-primary" data-contribute="${escapeHtml(request.id)}" ${own || !available ? 'disabled' : ''}>${own ? 'Seu pedido' : available ? 'Ajudar agora' : escapeHtml(statusLabel(request))}</button><button type="button" class="btn btn-secondary" data-details="${escapeHtml(request.id)}">Ver pedido</button></div>
@@ -506,7 +519,7 @@
     const available = effectiveStatus(request) === 'active' && remaining > 0;
     const name = personName(request.user_id);
     const pct = Math.min(100, request.raised_cents / request.goal_cents * 100);
-    app.innerHTML = `<div class="content"><button type="button" class="back-link" data-back>‹ Voltar</button><section class="card detail-page"><div class="row between card-heading"><div class="row"><div class="avatar large">${escapeHtml(name[0] || 'S')}</div><div><h2>${escapeHtml(name)}</h2><div class="tiny muted">${escapeHtml(remainingTime(request))}</div></div></div><span class="pill">${escapeHtml(request.category)}</span></div><p class="detail-description">${escapeHtml(request.description)}</p><div class="progress"><div style="width:${pct}%"></div></div><div class="money-row"><strong>${brl(request.raised_cents)} simulados</strong><span class="muted">Meta ${brl(request.goal_cents)}</span></div><div class="detail-grid"><div><span>Pessoas que ajudaram</span><strong>${request.helper_count}</strong></div><div><span>Falta</span><strong>${brl(remaining)}</strong></div><div><span>Criado</span><strong>${fullDate(request.created_at)}</strong></div><div><span>Status</span><strong>${escapeHtml(statusLabel(request))}</strong></div></div><div class="legal-banner compact"><strong>Contribuição voluntária:</strong> não há obrigação de restituição, juros ou retorno financeiro. Nesta fase, todos os valores são simulados.</div><button type="button" class="btn btn-primary full" data-contribute="${request.id}" ${own || !available ? 'disabled' : ''}>${own ? 'Este é o seu pedido' : available ? 'Ajudar este pedido' : escapeHtml(statusLabel(request))}</button></section></div>`;
+    app.innerHTML = `<div class="content"><button type="button" class="back-link" data-back>‹ Voltar</button><section class="card detail-page"><div class="row between card-heading"><div class="row"><div class="avatar large">${escapeHtml(name[0] || 'S')}</div><div><h2>${escapeHtml(name)}</h2><div class="tiny muted">${escapeHtml(remainingTime(request))}</div></div></div><span class="pill">${escapeHtml(request.category)}</span></div><p class="detail-description">${escapeHtml(request.description)}</p><div class="progress" role="progressbar" aria-label="Progresso da meta simulada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div style="width:${pct}%"></div></div><div class="money-row"><strong>${brl(request.raised_cents)} simulados</strong><span class="muted">Meta ${brl(request.goal_cents)}</span></div><div class="detail-grid"><div><span>Pessoas que ajudaram</span><strong>${request.helper_count}</strong></div><div><span>Falta</span><strong>${brl(remaining)}</strong></div><div><span>Criado</span><strong>${fullDate(request.created_at)}</strong></div><div><span>Status</span><strong>${escapeHtml(statusLabel(request))}</strong></div></div><div class="legal-banner compact"><strong>Contribuição voluntária:</strong> não há obrigação de restituição, juros ou retorno financeiro. Nesta fase, todos os valores são simulados.</div><button type="button" class="btn btn-primary full" data-contribute="${request.id}" ${own || !available ? 'disabled' : ''}>${own ? 'Este é o seu pedido' : available ? 'Ajudar este pedido' : escapeHtml(statusLabel(request))}</button>${own ? '' : `<button type="button" class="btn btn-secondary full top-gap" data-report="${request.id}">Denunciar este pedido</button>`}</section></div>`;
   }
 
   function renderNotifications() {
@@ -538,6 +551,46 @@
     $('#app-shell').inert = false;
   }
 
+  function closeReportDialogOnly() {
+    if (!reportDialog) return;
+    if (typeof reportDialog.close === 'function' && reportDialog.open) reportDialog.close();
+    else reportDialog.removeAttribute('open');
+    reportDialog.classList.remove('dialog-fallback-open');
+    if (!dialog.open) $('#app-shell').inert = false;
+  }
+
+  function openReport(id) {
+    if (!UUID.test(id) || !hasSession()) return;
+    const request = requestById(id);
+    if (!request) { toast('Atualize para conferir este pedido.'); return; }
+    if (request.user_id === state.session.user.id) { toast('Você não precisa denunciar o seu próprio pedido.'); return; }
+    if (currentUser().account_status !== 'active') { toast('Sua conta não está liberada para enviar denúncias.'); return; }
+    state.reportRequestId = id;
+    $('#report-reason').value = '';
+    $('#report-details').value = '';
+    feedback('#report-feedback', '');
+    if (typeof reportDialog.showModal === 'function') { if (!reportDialog.open) reportDialog.showModal(); }
+    else { reportDialog.setAttribute('open', ''); reportDialog.classList.add('dialog-fallback-open'); $('#app-shell').inert = true; }
+  }
+
+  async function submitReport(form) {
+    if (state.reporting || !state.reportRequestId || !hasSession()) return;
+    const category = $('#report-reason').value.trim();
+    const details = $('#report-details').value.trim();
+    if (!category) { feedback('#report-feedback', 'Selecione o motivo da denúncia.'); return; }
+    const reason = details ? `${category}: ${details}` : category;
+    if (reason.length > 1000) { feedback('#report-feedback', 'A denúncia ficou longa demais. Resuma os detalhes.'); return; }
+    state.reporting = true;
+    try {
+      await withForm(form, '#report-feedback', async () => {
+        await backend.reportRequest({ userId: state.session.user.id, requestId: state.reportRequestId, reason });
+        state.reportRequestId = null;
+        closeReportDialogOnly();
+        toast('Denúncia registrada para análise. Obrigado por avisar.');
+      });
+    } finally { state.reporting = false; }
+  }
+
   function openContribution(id) {
     if (!UUID.test(id)) return;
     if (state.contributionIntent) id = state.contributionIntent.requestId;
@@ -557,7 +610,7 @@
     state.selectedCents = pending ? pending.amountCents : 0;
     $('#dialog-person').textContent = `Ajudar ${personName(request.user_id)}`;
     const remaining = remainingFor(request);
-    $('#amount-options').innerHTML = [100, 200, 500, 1000].filter(value => value <= remaining).map(value => `<button type="button" class="amount-btn ${value === state.selectedCents ? 'selected' : ''}" data-amount="${value}" ${pending ? 'disabled' : ''}>${brl(value)}</button>`).join('');
+    $('#amount-options').innerHTML = [100, 200, 500, 1000].filter(value => value <= remaining).map(value => `<button type="button" class="amount-btn ${value === state.selectedCents ? 'selected' : ''}" data-amount="${value}" aria-pressed="${value === state.selectedCents}" ${pending ? 'disabled' : ''}>${brl(value)}</button>`).join('');
     $('#custom-amount').max = String(Math.max(remaining, pending?.amountCents || 0) / 100);
     $('#custom-amount').value = pending ? String(pending.amountCents / 100) : '';
     $('#custom-amount').disabled = Boolean(pending);
@@ -621,7 +674,7 @@
         const name = $('#signup-name').value.trim();
         if (name.length < 2) throw { code: 'invalid_full_name' };
         const email = $('#signup-email').value.trim().toLowerCase();
-        const { data, error } = await auth.signUp({ email, password: $('#signup-password').value, options: { data: { full_name: name }, emailRedirectTo: config.siteUrl } });
+        const { data, error } = await auth.signUp({ email, password: $('#signup-password').value, options: { data: { full_name: name }, emailRedirectTo: authRedirectUrl() } });
         $('#signup-password').value = '';
         if (error) throw error;
         state.confirmEmail = email;
@@ -632,7 +685,7 @@
           $('#resend-confirmation').classList.remove('hidden');
         }
       } else if (form.id === 'forgot-form') {
-        const { error } = await auth.resetPasswordForEmail($('#forgot-email').value.trim().toLowerCase(), { redirectTo: config.siteUrl });
+        const { error } = await auth.resetPasswordForEmail($('#forgot-email').value.trim().toLowerCase(), { redirectTo: authRedirectUrl() });
         if (error) throw error;
         feedback('#auth-feedback', 'Se houver uma conta para este e-mail, você receberá um link para definir uma nova senha.', true);
       } else if (form.id === 'recovery-form') {
@@ -734,7 +787,7 @@
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
     event.preventDefault();
-    if (!navigator.onLine) { feedback(form.closest('#auth-screen') ? '#auth-feedback' : form.id === 'contribute-form' ? '#contribution-feedback' : '#request-feedback', 'Você está sem conexão. Conecte-se à internet para continuar.'); return; }
+    if (!navigator.onLine) { feedback(form.closest('#auth-screen') ? '#auth-feedback' : form.id === 'contribute-form' ? '#contribution-feedback' : form.id === 'report-form' ? '#report-feedback' : '#request-feedback', 'Você está sem conexão. Conecte-se à internet para continuar.'); return; }
     if (['login-form', 'signup-form', 'forgot-form', 'recovery-form'].includes(form.id)) { submitAuth(form).catch(() => {}); return; }
     if (!state.data || !hasSession()) return;
     if (form.id === 'request-step-1') {
@@ -754,6 +807,7 @@
       renderRequest();
     } else if (form.id === 'request-final-form') publishRequest(form).catch(() => {});
     else if (form.id === 'contribute-form') confirmContribution(form).catch(() => {});
+    else if (form.id === 'report-form') submitReport(form).catch(() => {});
     else if (form.id === 'profile-form') withForm(form, '#profile-feedback', async () => {
       const name = $('#profile-name').value.trim();
       if (name.length < 2 || name.length > 120) throw { code: 'invalid_full_name' };
@@ -776,7 +830,7 @@
     if (button.id === 'boot-logout' || button.id === 'logout-btn' || button.id === 'cancel-recovery') { logout(); return; }
     if (button.id === 'resend-confirmation') {
       button.disabled = true;
-      backend.client.auth.resend({ type: 'signup', email: state.confirmEmail, options: { emailRedirectTo: config.siteUrl } }).then(({ error }) => {
+      backend.client.auth.resend({ type: 'signup', email: state.confirmEmail, options: { emailRedirectTo: authRedirectUrl() } }).then(({ error }) => {
         feedback('#auth-feedback', error ? errorMessage(error) : 'E-mail de confirmação reenviado. Confira sua caixa de entrada e o spam.', !error);
       }).catch(error => feedback('#auth-feedback', errorMessage(error))).finally(() => { button.disabled = false; });
       return;
@@ -785,6 +839,8 @@
     if (button.dataset.view) { navigate(button.dataset.view); return; }
     if (button.dataset.details) { navigate('detail', button.dataset.details); return; }
     if (button.dataset.contribute) { openContribution(button.dataset.contribute); return; }
+    if (button.dataset.report) { openReport(button.dataset.report); return; }
+    if (button.id === 'close-report') { state.reportRequestId = null; closeReportDialogOnly(); return; }
     if (button.hasAttribute('data-back') || button.id === 'close-contribution') { back(); return; }
     if (button.id === 'notify-btn') { navigate('notifications'); return; }
     if (button.id === 'resume-contribution' && state.contributionIntent) { openContribution(state.contributionIntent.requestId); return; }
@@ -793,7 +849,7 @@
     if (button.dataset.requestStep) { state.requestStep = Number(button.dataset.requestStep); renderRequest(); return; }
     if (button.dataset.amount && !state.contributionIntent) {
       state.selectedCents = Number(button.dataset.amount);
-      document.querySelectorAll('.amount-btn').forEach(item => item.classList.toggle('selected', item === button));
+      document.querySelectorAll('.amount-btn').forEach(item => { item.classList.toggle('selected', item === button); item.setAttribute('aria-pressed', String(item === button)); });
       $('#custom-amount').value = '';
       updateContributionSummary();
       return;
@@ -815,7 +871,7 @@
     const input = event.target;
     if (input.id === 'custom-amount' && !state.contributionIntent) {
       state.selectedCents = parseCents(input.value) || 0;
-      document.querySelectorAll('.amount-btn').forEach(button => button.classList.remove('selected'));
+      document.querySelectorAll('.amount-btn').forEach(button => { button.classList.remove('selected'); button.setAttribute('aria-pressed', 'false'); });
       updateContributionSummary();
     }
     if (input.id === 'req-value') state.draft.value = input.value;
@@ -825,6 +881,7 @@
   });
 
   dialog.addEventListener('cancel', event => { event.preventDefault(); back(); });
+  reportDialog.addEventListener('cancel', event => { event.preventDefault(); state.reportRequestId = null; closeReportDialogOnly(); });
   window.addEventListener('popstate', () => applyRoute(readRoute()));
   window.addEventListener('online', () => { updateSync(); if (hasSession() && state.view !== 'request' && state.view !== 'profile' && !state.modalRequestId) loadData().catch(() => {}); });
   window.addEventListener('offline', updateSync);

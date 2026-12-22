@@ -8,6 +8,8 @@
 /test-results/
 /playwright-report/
 
+.DS_Store
+
 # Credenciais locais
 .env
 .env.*

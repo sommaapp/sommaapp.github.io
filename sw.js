@@ -1,13 +1,13 @@
 'use strict';
 
-const CACHE = 'somma-app-backend-v1.1';
+const CACHE = 'somma-app-release-v1.2';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=backend1',
-  './config.js?v=backend1',
-  './backend.js?v=backend1',
-  './app.js?v=backend1',
+  './styles.css?v=release1',
+  './config.js?v=release1',
+  './backend.js?v=release1',
+  './app.js?v=release1',
   './vendor/supabase-2.118.0.min.js'
 ];
 const OPTIONAL_ASSETS = [
