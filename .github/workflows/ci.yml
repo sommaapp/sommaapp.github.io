@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tooling/package-lock.json
+      - name: Install pinned tooling
+        run: npm ci --prefix tooling --ignore-scripts --no-audit --no-fund
+      - name: Verify vendored Supabase SDK
+        run: npm --prefix tooling run vendor:check
+      - name: Logic and API-contract tests
+        run: npm --prefix tooling run test:logic
+      - name: Install Chromium for UI tests
+        run: node tooling/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Browser tests (intercepted API fixtures)
+        run: npm --prefix tooling run test:browser
